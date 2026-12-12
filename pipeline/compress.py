@@ -81,13 +81,23 @@ def reduce_sh(f_rest, current_degree, target_degree):
 def validate_downsample_ratio(ratio):
     if ratio is None:
         return None
-    if ratio <= 0 or ratio > 1:
+    if not np.isfinite(ratio) or ratio <= 0 or ratio > 1:
         raise ValueError(f"downsample_ratio must be in (0, 1], got {ratio}")
     return ratio
 
 
 def quantize_f16(xyz, f_dc, f_rest, opacity, scales, rots):
-    to16 = lambda x: x.astype(np.float16).astype(np.float32)
+    """Round values to half precision, retaining interoperable float32 PLY fields."""
+    def to16(x):
+        with np.errstate(over="ignore", invalid="ignore"):
+            rounded = x.astype(np.float16)
+        if not np.isfinite(rounded).all():
+            raise ValueError(
+                "Non-finite value after float16 conversion. Check input coordinates "
+                "and disable float16 for data outside the half-precision range."
+            )
+        return rounded.astype(np.float32)
+
     return (
         to16(xyz), to16(f_dc),
         to16(f_rest) if f_rest.shape[1] > 0 else f_rest,
@@ -140,6 +150,8 @@ def compress_ply(input_path: Path, output_path: Path, sh_degree=0, float16=True,
     return {
         "path": str(output_path),
         "gaussian_count": int(xyz.shape[0]),
+        "ply_scalar_type": "float32",
+        "rounded_to_float16": bool(float16),
         "output_size_bytes": int(output_size_bytes),
     }
 
@@ -148,7 +160,7 @@ def run_compress(input_ply: Path, output_dir: Path, cfg: dict):
     sh = cfg.get("sh_degree", 0)
     f16 = cfg.get("float16", True)
     thresh = cfg.get("prune_threshold", 0.005)
-    ds = cfg.get("downsample", 0.5)
+    ds = validate_downsample_ratio(cfg.get("downsample", 0.5))
     metadata_dir = ensure_metadata_dir(output_dir)
 
     log.info(f"Compressing {input_ply}")

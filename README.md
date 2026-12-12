@@ -58,8 +58,10 @@ pip install -r requirements.txt
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
-pytest -q
+python -m pip install -e ".[dev]"
+python -m pytest -q
+gs-pipeline --help
+python scripts/validate_benchmarks.py
 ```
 
 **Option B: Docker**
@@ -211,7 +213,13 @@ GSplatV1Renderer **matches or exceeds** the non-commercial Inria backend.
 
 ### Post-Processing Compression
 
-No retraining required. Applied sequentially: prune → SH reduction → float16 → downsample.
+The following measurements come from the published experiments. The current
+`gs-pipeline compress` command prunes, reduces SH degree, optionally downsamples,
+and then rounds values when `compress.float16` is enabled. The output PLY uses
+32-bit fields for reader compatibility. Rounding alone leaves the bytes per
+field unchanged. Set `compress.float16: false` for coordinates outside the
+half-precision range or when preserving coordinate precision matters.
+The compression report records both the stored type and the rounding mode.
 
 | Stage | MeetingRoom | % of original | Office | % of original |
 |-------|-------------|---------------|--------|---------------|
@@ -360,6 +368,9 @@ volume = exp(scale_x) × exp(scale_y) × exp(scale_z)
 Keep the top-K most important Gaussians. Large, opaque Gaussians are preserved; small, transparent ones are removed.
 
 ### Data Type Reduction
+
+These storage estimates describe the packed formats in `scripts/compress_keep_sh.py`.
+
 | Method | Description | Savings |
 |--------|-------------|---------|
 | float16 | All values as half-precision | 50% |

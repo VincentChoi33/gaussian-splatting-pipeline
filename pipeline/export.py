@@ -5,10 +5,9 @@ import logging
 import re
 from pathlib import Path
 
-import numpy as np
 import torch
-from plyfile import PlyData, PlyElement
 
+from pipeline.compress import degree_from_rest_count, save_ply
 from pipeline.metadata import ensure_metadata_dir, write_json_atomic
 
 log = logging.getLogger("pipeline.export")
@@ -44,33 +43,16 @@ def ckpt_to_ply(ckpt_path: Path, output_path: Path):
     rotations = state[f"{prefix}rotations"].numpy()
 
     gaussian_count = means.shape[0]
-    n_sh_rest = shs_rest.shape[1]
-    sh_degree = int((n_sh_rest + 1) ** 0.5) - 1 if n_sh_rest > 0 else 0
-    n_rest = n_sh_rest * 3
-
-    shs_dc = shs_dc.reshape(gaussian_count, 3)
-    shs_rest = shs_rest.reshape(gaussian_count, n_rest)
-    opacities = opacities.reshape(gaussian_count)
-
-    dtype = [("x", "f4"), ("y", "f4"), ("z", "f4")]
-    dtype += [("f_dc_0", "f4"), ("f_dc_1", "f4"), ("f_dc_2", "f4")]
-    for i in range(n_rest):
-        dtype.append((f"f_rest_{i}", "f4"))
-    dtype.append(("opacity", "f4"))
-    dtype += [("scale_0", "f4"), ("scale_1", "f4"), ("scale_2", "f4")]
-    dtype += [("rot_0", "f4"), ("rot_1", "f4"), ("rot_2", "f4"), ("rot_3", "f4")]
-
-    arr = np.zeros(gaussian_count, dtype=dtype)
-    arr["x"], arr["y"], arr["z"] = means[:, 0], means[:, 1], means[:, 2]
-    arr["f_dc_0"], arr["f_dc_1"], arr["f_dc_2"] = shs_dc[:, 0], shs_dc[:, 1], shs_dc[:, 2]
-    for i in range(n_rest):
-        arr[f"f_rest_{i}"] = shs_rest[:, i]
-    arr["opacity"] = opacities
-    arr["scale_0"], arr["scale_1"], arr["scale_2"] = scales[:, 0], scales[:, 1], scales[:, 2]
-    arr["rot_0"], arr["rot_1"], arr["rot_2"], arr["rot_3"] = rotations[:, 0], rotations[:, 1], rotations[:, 2], rotations[:, 3]
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    PlyData([PlyElement.describe(arr, "vertex")]).write(str(output_path))
+    if shs_rest.ndim != 3 or shs_rest.shape[0] != gaussian_count or shs_rest.shape[2] != 3:
+        raise ValueError("Expected Lightning shs_rest shaped [N, coefficients, 3]")
+    n_rest = shs_rest.shape[1] * 3
+    sh_degree = degree_from_rest_count(n_rest)
+    # The shared writer converts the internal RGB triplets to file order.
+    save_ply(
+        output_path, means, shs_dc.reshape(gaussian_count, 3),
+        shs_rest.reshape(gaussian_count, n_rest), opacities.reshape(gaussian_count),
+        scales, rotations,
+    )
 
     output_size_bytes = output_path.stat().st_size
     size_mb = output_size_bytes / 1024 / 1024

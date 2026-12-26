@@ -7,7 +7,7 @@ How much detail do you lose when a 3D scene has to fit into 30 MB?
 In the recorded MeetingRoom run, a 271 MB PLY was compressed to 30 MB. Image
 quality fell from 28.25 to 21.52 dB PSNR against the reference view.
 
-[Run the CPU demo](#try-the-cpu-demo-no-datasets-or-gpu) · [See the full benchmark](#benchmark-results) · [Inspect the saved numbers](benchmarks/results/reported_rtx4090.json)
+[One-point check without PyTorch](#check-one-gaussian) · [Run the CPU demo](#try-the-cpu-demo-no-datasets-or-gpu) · [See the full benchmark](#benchmark-results) · [Inspect the saved numbers](benchmarks/results/reported_rtx4090.json)
 
 ## Results
 
@@ -55,6 +55,35 @@ complete environment lock and source revision. These are historical
 measurements. The current CLI rounds selected values to half precision
 but writes float32 PLY fields for compatibility. The CPU demo below
 uses synthetic inputs and does not reproduce these scene scores.
+
+## Check one Gaussian
+
+A file can have the right point count and byte size while assigning the
+wrong coefficients to green and blue. The SH0 demo drops all directional
+terms, so it cannot detect this mistake. This small check keeps one band.
+
+From the repository root, use Python 3.12. The check needs just NumPy and
+plyfile. It runs on CPU with one generated point and no checkpoint.
+
+```sh
+python3.12 -m venv .venv-sh
+. .venv-sh/bin/activate
+python -m pip install "numpy>=1.26,<3" "plyfile>=1.0,<2"
+python -m pipeline.check_sh
+```
+
+Look for **9/9 slots verified**. The input uses distinct IDs for each of
+15 coefficients per channel. The [check](pipeline/check_sh.py) reads the
+binary output directly. An installed package also exposes `gs-pipeline check-sh`.
+
+| SH3 reduced to SH1 | Red | Green | Blue |
+| --- | --- | --- | --- |
+| Earlier result on a channel-major file | 101–103 | 104–106 | 107–109 |
+| Correct channel prefixes | 101–103 | 201–203 | 301–303 |
+
+These are synthetic field IDs. They say nothing about scene quality.
+[File layout, compatibility and migration](docs/sh-layout.md) explains when
+older files need an explicit input option.
 
 ## Try the CPU demo (no datasets or GPU)
 
@@ -242,7 +271,7 @@ example files aligned with their bundled defaults:
 | `reconstruct.matcher` | lightglue | Feature matcher (lightglue/superglue) |
 | `train.profile` | default | Repo quality-first training preset (this key is the profile selector, not `quality`) |
 | `train.max_steps` | 30000 | Training iterations |
-| `compress.sh_degree` | 0 | Target SH degree (0=DC only) |
+| `compress.sh_degree` | 0 | Highest SH degree to retain (0 keeps DC only). See [file layout](docs/sh-layout.md). |
 | `compress.downsample` | 0.5 | Keep ratio (0.5 = 50%) |
 | `report.write_summary` | true | Write `report/summary.md` |
 

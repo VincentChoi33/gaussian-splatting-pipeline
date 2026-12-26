@@ -159,10 +159,20 @@ def cmd_report(args):
     return _load_report_entrypoint()(out, cfg["report"])
 
 
+def cmd_demo(args):
+    from pipeline.demo import run_demo
+
+    return run_demo(Path(args.output))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="Gaussian Splatting Pipeline")
     parser.add_argument("--config", type=Path, default=None, help="Custom config YAML")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_demo = sub.add_parser("demo", help="Generate a deterministic CPU-only fixture and report")
+    p_demo.add_argument("--output", "-o", required=True, help="New or empty demo directory")
+    p_demo.set_defaults(func=cmd_demo)
 
     p_run = sub.add_parser("run", help="Run full pipeline")
     p_run.add_argument("--input", "-i", required=True, help="Video file or image directory")
@@ -218,7 +228,12 @@ def build_parser():
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
-    return args.func(args)
+    if args.command == "demo" and args.config is not None:
+        parser.error("demo uses the packaged default config; omit --config")
+    # The console-script wrapper calls sys.exit(main()); returning a Path
+    # would turn a successful stage into exit code 1. Stage functions retain
+    # their Python return values for callers and tests.
+    args.func(args)
 
 
 if __name__ == "__main__":

@@ -186,3 +186,12 @@ def test_load_config_keeps_compat_aliases_isolated(tmp_path):
 
     assert cfg["reconstruct"]["matcher"] == "superglue"
     assert cfg["ingest"]["fps"] == 4
+
+
+def test_example_defaults_match_packaged_defaults():
+    from pathlib import Path
+    import yaml
+    from pipeline import config
+
+    repo = Path(__file__).resolve().parents[1]
+    assert yaml.safe_load((repo / "configs/default.yaml").read_text()) == yaml.safe_load(config._DEFAULT_CONFIG.read_text())

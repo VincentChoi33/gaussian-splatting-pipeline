@@ -6,6 +6,33 @@
 An end-to-end, quality-first 3D Gaussian Splatting pipeline for converting
 videos or photo sets into traceable, compressed PLY assets.
 
+## Try the CPU demo (no datasets or GPU)
+
+From a fresh clone, install the CPU build of PyTorch and the pipeline, then run
+an installed CLI command from any directory:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1,<3"
+python -m pip install .
+gs-pipeline demo --output ./output/cpu-demo
+```
+
+Use a new or empty output directory. The smoke test always uses the packaged
+defaults, with no `--config` override. The demo generates four small synthetic
+images, runs real ingest and view selection, and compresses a separate 64-point
+synthetic SH3 Gaussian PLY. The default settings prune eight points and retain
+56, or 28 with 50% downsampling. Inspect the generated `report/summary.md`,
+`report/metrics.json`, `report/decision_trace.json`, and
+`report/demo_manifest.json` for exact stage scope and file sizes.
+
+This is a deterministic **CPU smoke test**, not a reconstructed scene, a trained
+model, or a rendering/quality benchmark. It does not run COLMAP, LightGlue,
+training, export, or a renderer. The [CI runs](https://github.com/VincentChoi33/gaussian-splatting-pipeline/actions/workflows/ci.yml)
+include an installed-wheel check that executes the demo outside the checkout and
+upload the reports and synthetic PLY files as a small downloadable artifact.
+
 ## Highlights
 
 - End-to-end workflow: ingest → select → reconstruct → train → export → compress → report
@@ -58,6 +85,7 @@ pip install -r requirements.txt
 ```bash
 python -m venv .venv
 source .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1,<3"
 python -m pip install -e ".[dev]"
 python -m pytest -q
 gs-pipeline --help
@@ -149,7 +177,11 @@ output/office/
 
 ### Configuration
 
-Default settings in `configs/default.yaml`:
+Default settings are bundled in `pipeline/default.yaml`; the matching
+`configs/default.yaml` remains an editable example. The quality-first training
+profile is likewise bundled in `pipeline/profiles/quality.yaml`, with its
+matching example under `configs/lightning/quality_first/`. Tests keep both
+example files aligned with their bundled defaults:
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|

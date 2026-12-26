@@ -150,7 +150,10 @@ def cmd_compress(args):
     cfg = load_config(args.config)
     inp = Path(args.input)
     out = Path(args.output)
-    return _load_compress_entrypoint()(inp, out, cfg["compress"])
+    run = _load_compress_entrypoint()
+    if getattr(args, "input_sh_layout", None):
+        return run(inp, out, cfg["compress"], input_sh_layout=args.input_sh_layout)
+    return run(inp, out, cfg["compress"])
 
 
 def cmd_report(args):
@@ -159,10 +162,29 @@ def cmd_report(args):
     return _load_report_entrypoint()(out, cfg["report"])
 
 
+def cmd_demo(args):
+    from pipeline.demo import run_demo
+
+    return run_demo(Path(args.output))
+
+
+def cmd_check_sh(args):
+    from pipeline.check_sh import main as check
+
+    check()
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="Gaussian Splatting Pipeline")
     parser.add_argument("--config", type=Path, default=None, help="Custom config YAML")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_demo = sub.add_parser("demo", help="Generate a deterministic CPU-only fixture and report")
+    p_demo.add_argument("--output", "-o", required=True, help="New or empty demo directory")
+    p_demo.set_defaults(func=cmd_demo)
+
+    p_check_sh = sub.add_parser("check-sh", help="Verify RGB coefficient order on one synthetic Gaussian")
+    p_check_sh.set_defaults(func=cmd_check_sh)
 
     p_run = sub.add_parser("run", help="Run full pipeline")
     p_run.add_argument("--input", "-i", required=True, help="Video file or image directory")
@@ -206,6 +228,10 @@ def build_parser():
     p_compress = sub.add_parser("compress", help="Compress PLY")
     p_compress.add_argument("--input", "-i", required=True, help="Full PLY path")
     p_compress.add_argument("--output", "-o", required=True, help="Output directory")
+    p_compress.add_argument(
+        "--input-sh-layout", choices=("channel-major", "coefficient-major"),
+        help="Default: channel-major. Use coefficient-major for earlier untagged pipeline exports.",
+    )
     p_compress.set_defaults(func=cmd_compress)
 
     p_report = sub.add_parser("report", help="Write pipeline report artifacts")
@@ -218,7 +244,14 @@ def build_parser():
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
-    return args.func(args)
+    if args.command == "check-sh" and args.config is not None:
+        parser.error("check-sh uses fixed synthetic inputs. Omit --config.")
+    if args.command == "demo" and args.config is not None:
+        parser.error("demo uses the packaged default config; omit --config")
+    # The console-script wrapper calls sys.exit(main()); returning a Path
+    # would turn a successful stage into exit code 1. Stage functions retain
+    # their Python return values for callers and tests.
+    args.func(args)
 
 
 if __name__ == "__main__":

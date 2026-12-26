@@ -13,8 +13,7 @@ from pipeline.metadata import ensure_metadata_dir, read_optional_json, write_jso
 
 log = logging.getLogger("pipeline.train")
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-_REPO_PROFILE_DIR = _REPO_ROOT / "configs" / "lightning" / "quality_first"
+_REPO_PROFILE_DIR = Path(__file__).resolve().parent / "profiles"
 _REPO_PROFILES = {
     "quality": {
         "config_name": "quality_first/quality.yaml",

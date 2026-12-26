@@ -96,3 +96,45 @@ def test_compress_rejects_invalid_downsample_ratios(tmp_path, ratio):
 
     with pytest.raises(ValueError, match=r"downsample_ratio must be in \(0, 1\], got"):
         compress_ply(ply, tmp_path / "invalid.ply", downsample_ratio=ratio)
+
+
+def test_rounding_is_distinct_from_storage(tmp_path):
+    from pipeline.compress import compress_ply
+
+    source = _make_test_ply(tmp_path / "full.ply", n=7)
+    original = tmp_path / "fp32.ply"
+    rounded = tmp_path / "rounded.ply"
+    report = compress_ply(source, rounded, float16=True)
+    compress_ply(source, original, float16=False)
+
+    assert report["ply_scalar_type"] == "float32"
+    assert report["rounded_to_float16"] is True
+    assert rounded.stat().st_size == original.stat().st_size
+    values = PlyData.read(str(original))["vertex"]["x"]
+    actual = PlyData.read(str(rounded))["vertex"]["x"]
+    assert actual.dtype.itemsize == 4
+    np.testing.assert_array_equal(actual, values.astype(np.float16).astype(np.float32))
+
+
+def test_large_coordinates_fail_before_overwriting_output(tmp_path):
+    from pipeline.compress import compress_ply
+
+    source = _make_test_ply(tmp_path / "full.ply", n=2)
+    data = PlyData.read(str(source), mmap=False)
+    data["vertex"]["x"][0] = 400_000
+    data.write(str(source))
+    output = tmp_path / "preserve.ply"
+    compress_ply(source, output, float16=False)
+    prior = output.read_bytes()
+    with pytest.raises(ValueError, match="disable float16"):
+        compress_ply(source, output, float16=True)
+    assert output.read_bytes() == prior
+
+
+def test_invalid_ratio_cannot_leave_partial_outputs(tmp_path):
+    from pipeline.compress import run_compress
+
+    source = _make_test_ply(tmp_path / "full.ply", n=2)
+    with pytest.raises(ValueError, match="downsample_ratio"):
+        run_compress(source, tmp_path, {"downsample": float("nan")})
+    assert not (tmp_path / "compressed.ply").exists()

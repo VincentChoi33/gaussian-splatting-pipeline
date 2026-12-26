@@ -10,3 +10,6 @@ build/
 data/
 *.h5
 .worktrees/
+
+# Synthetic demo output (generated, not source data)
+/output/cpu-demo/

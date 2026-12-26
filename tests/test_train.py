@@ -194,3 +194,11 @@ def test_run_train_command_changes_for_profile_and_phase_overrides(tmp_path, mon
 
     patched_data = yaml.safe_load(Path(patched_config).read_text())
     assert patched_data["pipeline_overrides"]["geometry"]["max_steps"] == 5000
+
+
+def test_example_quality_profile_matches_packaged_profile():
+    from pipeline.train import _REPO_PROFILES
+
+    example = REPO_ROOT / "configs/lightning/quality_first/quality.yaml"
+    bundled = _REPO_PROFILES["quality"]["source"]
+    assert yaml.safe_load(example.read_text()) == yaml.safe_load(bundled.read_text())

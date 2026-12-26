@@ -31,6 +31,9 @@ gs-pipeline = "pipeline.cli:main"
 [tool.setuptools.packages.find]
 include = ["pipeline*"]
 
+[tool.setuptools.package-data]
+pipeline = ["default.yaml", "profiles/*.yaml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

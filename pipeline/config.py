@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-_DEFAULT_CONFIG = Path(__file__).parent.parent / "configs" / "default.yaml"
+_DEFAULT_CONFIG = Path(__file__).with_name("default.yaml")
 _LEGACY_SECTION_ALIASES = {
     "preprocess": "ingest",
     "sfm": "reconstruct",

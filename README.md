@@ -234,7 +234,8 @@ Tested on two indoor scenes with LightGlue SfM, 30k training steps, RTX 4090.
 | GSPlatRenderer (v0) | 27.23 dB | 26.06 dB | Apache 2.0 |
 | **GSplatV1Renderer (v1)** | **28.25 dB** | **26.07 dB** | **Apache 2.0** |
 
-GSplatV1Renderer **matches or exceeds** the non-commercial Inria backend.
+In these two recorded runs, GSplatV1Renderer scored 0.64 dB higher than
+VanillaRenderer in MeetingRoom and 0.05 dB lower in Office.
 
 ### Full Metrics (GSplatV1Renderer)
 
@@ -253,16 +254,21 @@ field unchanged. Set `compress.float16: false` for coordinates outside the
 half-precision range or when preserving coordinate precision matters.
 The compression report records both the stored type and the rounding mode.
 
+Percentages below are calculated from the displayed sizes in MB. Keep the
+compressed PLY files at the scene root when moving a result. Re-running
+`gs-pipeline report` checks that directory for the listed outputs. The original
+paths in the metadata are retained as a record of the run.
+
 | Stage | MeetingRoom | % of original | Office | % of original |
 |-------|-------------|---------------|--------|---------------|
 | Original PLY | 271 MB | 100% | 217 MB | 100% |
-| Pruned (opacity) | 268 MB | 94% | 198 MB | 87% |
-| + SH deg 1 | 104 MB | 37% | 77 MB | 34% |
-| + SH deg 0 (DC only) | 64 MB | 22% | 47 MB | 21% |
+| Pruned (opacity) | 268 MB | 98.9% | 198 MB | 91.2% |
+| + SH deg 1 | 104 MB | 38.4% | 77 MB | 35.5% |
+| + SH deg 0 (DC only) | 64 MB | 23.6% | 47 MB | 21.7% |
 | + SH0 + float16 | 61 MB | 22.5% | 45 MB | 20.7% |
-| + SH0 + f16 + DS 50% | **30 MB** | **11%** | **22 MB** | **10%** |
+| + SH0 + f16 + DS 50% | **30 MB** | **11.1%** | **22 MB** | **10.1%** |
 
-The machine-readable source for these historical figures is
+The original, SH0 + float16 and 50% downsampled sizes are also recorded in
 [`benchmarks/results/reported_rtx4090.json`](benchmarks/results/reported_rtx4090.json).
 It is deliberately marked `historical_reported` because the original run did
 not preserve a complete environment lock and source revision.

@@ -156,3 +156,48 @@ def test_run_report_resolves_relative_artifact_paths_against_scene_dir(tmp_path)
         "downsampled_ply": True,
         "sparse_model": True,
     }
+
+
+def test_compressed_outputs_are_checked_in_the_current_scene(tmp_path):
+    scene = tmp_path / "saved"
+    scene.mkdir()
+    original = tmp_path / "original"
+    original.mkdir()
+    names = ("compressed.ply", "compressed_ds50.ply")
+    write_json_atomic(
+        scene / "metadata" / "compression_report.json",
+        {"output_files": [{"path": str(original / name)} for name in names]},
+    )
+    for name in names:
+        (scene / name).write_bytes(b"ply")
+
+    def flags():
+        report = run_report(scene, {})
+        return read_optional_json(report / "decision_trace.json")["artifacts"]
+
+    assert flags()["downsampled_ply"] is True
+    write_json_atomic(
+        scene / "metadata" / "compression_report.json",
+        {"output_files": [{"path": r"C:\old\compressed_ds50.ply"}]},
+    )
+    assert flags()["downsampled_ply"] is True
+    write_json_atomic(
+        scene / "metadata" / "compression_report.json",
+        {"output_files": [{"path": str(original / name)} for name in names]},
+    )
+    for name in names:
+        (scene / name).rename(original / name)
+    # A copy of the metadata must not count another scene's files.
+    assert flags()["downsampled_ply"] is False
+    assert flags()["compressed_ply"] is False
+
+
+def test_report_does_not_count_directories_or_unlisted_downsamples(tmp_path):
+    write_json_atomic(
+        tmp_path / "metadata" / "compression_report.json",
+        {"output_files": [{"path": "compressed_ds50.ply"}]},
+    )
+    (tmp_path / "compressed_ds50.ply").mkdir()
+    (tmp_path / "compressed_ds25.ply").write_bytes(b"ply")
+    report = run_report(tmp_path, {})
+    assert read_optional_json(report / "decision_trace.json")["artifacts"]["downsampled_ply"] is False

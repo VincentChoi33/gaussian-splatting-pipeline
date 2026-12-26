@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from pipeline.metadata import read_optional_json, write_json_atomic
@@ -81,10 +81,13 @@ def _artifact_flags(scene_dir: Path, payloads: dict[str, Any]) -> dict[str, bool
 
     compression_report = payloads.get("compression_report") if isinstance(payloads.get("compression_report"), dict) else {}
     output_files = compression_report.get("output_files") if isinstance(compression_report, dict) else None
+    # run_compress writes its PLYs directly into the scene. The recorded
+    # paths can still point to a CI runner or to the original copy. Use
+    # only the recorded filenames, including for Windows-generated reports.
     compressed_paths = []
     if isinstance(output_files, list):
         compressed_paths = [
-            _resolve_scene_path(entry["path"])
+            scene_dir / PureWindowsPath(entry["path"]).name
             for entry in output_files
             if isinstance(entry, dict) and isinstance(entry.get("path"), str)
         ]
@@ -96,10 +99,11 @@ def _artifact_flags(scene_dir: Path, payloads: dict[str, Any]) -> dict[str, bool
         sparse_model_dir = _resolve_scene_path(outputs["sparse_model_dir"])
 
     return {
-        "full_ply": (scene_dir / "full.ply").exists(),
-        "compressed_ply": any(path.name == "compressed.ply" and path.exists() for path in compressed_paths)
-        or (scene_dir / "compressed.ply").exists(),
-        "downsampled_ply": any(path.exists() and path.name.startswith("compressed_ds") for path in compressed_paths),
+        "full_ply": (scene_dir / "full.ply").is_file(),
+        "compressed_ply": (scene_dir / "compressed.ply").is_file(),
+        "downsampled_ply": any(
+            path.match("compressed_ds*.ply") and path.is_file() for path in compressed_paths
+        ),
         "sparse_model": sparse_model_dir.exists() if sparse_model_dir is not None else (scene_dir / "sparse" / "0").exists(),
     }
 

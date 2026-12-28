@@ -219,3 +219,8 @@ def test_load_report_entrypoint_reraises_nested_module_not_found(monkeypatch):
         assert exc.name == "markdown"
     else:
         raise AssertionError("Expected nested ModuleNotFoundError to be re-raised")
+
+
+def test_main_normalizes_successful_path_return_to_none(monkeypatch, tmp_path):
+    monkeypatch.setattr(pipeline_cli, "_load_report_entrypoint", lambda: lambda _out, _cfg: tmp_path)
+    assert pipeline_cli.main(["report", "-o", str(tmp_path)]) is None

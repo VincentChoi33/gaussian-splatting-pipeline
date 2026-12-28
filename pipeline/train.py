@@ -1,6 +1,7 @@
 """Step 3: Train 3DGS via gaussian-splatting-lightning."""
 from __future__ import annotations
 
+import json
 import logging
 import os
 import shutil
@@ -46,7 +47,7 @@ def find_framework(cfg_path: str | None = None) -> Path:
 
     for c in candidates:
         if (c / "main.py").exists():
-            return c
+            return c.resolve()
 
     raise FileNotFoundError(
         "gaussian-splatting-lightning not found. "
@@ -143,8 +144,35 @@ def _extract_training_metrics(training_dir: Path) -> dict:
     return metrics
 
 
+def _fit_command(
+    framework: Path,
+    config_file: Path,
+    scene_dir: Path,
+    name: str,
+    *,
+    max_steps: int,
+    lambda_dssim: float,
+    save_iters: list[int],
+) -> list[str]:
+    """Use the same Lightning arguments for training and the offline parser check."""
+    return [
+        "python", str(framework / "main.py"), "fit",
+        "--config", str(config_file),
+        "--data.path", str(scene_dir),
+        "--model.metric.init_args.lambda_dssim", str(lambda_dssim),
+        "--max_steps", str(max_steps),
+        "--output", str(scene_dir / "training"),
+        "-n", name,
+        "--trainer.devices", "1",
+        # += appends to Lightning's own [7000, 30000] schedule.
+        "--save_iterations", json.dumps(list(save_iters)),
+    ]
+
+
 def run_train(scene_dir: Path, cfg: dict, name: str = "scene"):
     """Run 3DGS training."""
+    # The child runs in the trainer checkout, outside the caller's directory.
+    scene_dir = scene_dir.resolve()
     framework = find_framework(cfg.get("framework_path"))
     max_steps = cfg.get("max_steps", 30000)
     lambda_dssim = cfg.get("lambda_dssim", 0.3)
@@ -157,19 +185,10 @@ def run_train(scene_dir: Path, cfg: dict, name: str = "scene"):
 
     config_file, training_selection = _resolve_training_config(framework, cfg, training_dir)
 
-    cmd = [
-        "python", str(framework / "main.py"), "fit",
-        "--config", str(config_file),
-        "--data.path", str(scene_dir),
-        "--model.metric.init_args.lambda_dssim", str(lambda_dssim),
-        "--max_steps", str(max_steps),
-        "--output", str(training_dir),
-        "-n", name,
-        "--trainer.devices", "1",
-    ]
-
-    for it in save_iters:
-        cmd += [f"--save_iterations+={it}"]
+    cmd = _fit_command(
+        framework, config_file, scene_dir, name,
+        max_steps=max_steps, lambda_dssim=lambda_dssim, save_iters=save_iters,
+    )
 
     profile_metadata = {
         "profile": training_selection["profile"],
@@ -196,7 +215,7 @@ def run_train(scene_dir: Path, cfg: dict, name: str = "scene"):
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = str(gpu)
 
-    result = subprocess.run(cmd, env=env, cwd=str(framework))
+    result = subprocess.run(cmd, env=env, cwd=str(framework), check=False)
     if result.returncode != 0:
         raise RuntimeError(f"Training failed with exit code {result.returncode}")
 

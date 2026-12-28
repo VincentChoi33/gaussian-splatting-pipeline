@@ -1,12 +1,9 @@
+# The pipeline passes train.max_steps and train.lambda_dssim on the command line.
 trainer:
-  max_steps: 45000
+  max_steps: 30000
 model:
+  renderer: internal.renderers.gsplat_v1_renderer.GSplatV1Renderer
   metric:
+    class_path: internal.metrics.vanilla_metrics.VanillaMetrics
     init_args:
-      lambda_dssim: 0.2
-pipeline:
-  phases:
-    - name: geometry
-      steps: 30000
-    - name: appearance
-      steps: 15000
+      lambda_dssim: 0.3

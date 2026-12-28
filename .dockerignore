@@ -1,11 +1,13 @@
-.git
-.github
-.pytest_cache
-__pycache__
-*.pyc
-*.pyo
-.worktrees
-data
-results
-*.ply
-docs/superpowers
+# Only send the files needed to build the image. Keep scenes and local settings out.
+**
+!docker/fetch_sources.sh
+!docker/install_gpu.sh
+!docker/requirements-gpu.lock
+!pipeline/**/*.py
+!pipeline/**/*.yaml
+!configs/**/*.yaml
+!scripts/verify_gpu.py
+!pyproject.toml
+!README.md
+!LICENSE
+!pipeline.py

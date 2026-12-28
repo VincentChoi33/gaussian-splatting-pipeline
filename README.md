@@ -136,7 +136,9 @@ LightGlue (SfM) → Lightning + GSplatV1Renderer (Training) → Post-Processing 
 | [COLMAP](https://github.com/colmap/colmap) | Structure-from-Motion | BSD |
 | [LightGlue](https://github.com/cvg/LightGlue) | Feature matching for SfM | Apache 2.0 |
 | [gaussian-splatting-lightning](https://github.com/yzslab/gaussian-splatting-lightning) | Training framework | MIT, with separately licensed third-party components |
-| [gsplat](https://github.com/nerfstudio-project/gsplat) (GSplatV1Renderer) | CUDA rasterizer | Apache 2.0 |
+| [gsplat fork](https://github.com/yzslab/gsplat/tree/bece115464076aa2f44123e426161a79818d32e2) | GSplatV1Renderer CUDA kernels | Apache 2.0 |
+| [simple-knn](https://github.com/yzslab/simple-knn/tree/44f764299fa305faf6ec5ebd99939e0508331503) and [rasterizer](https://github.com/graphdeco-inria/diff-gaussian-rasterization/tree/59f5f77e3ddbac3ed9db93ec2cfe99ed6c5d121d) | Neighbour search and vanilla rendering | Research and evaluation restrictions apply |
+| [SuperPoint code](https://github.com/magicleap/SuperGluePretrainedNetwork/blob/ddcf11f42e7e0732a0c4607648f9448ea8d73590/LICENSE) | HLoc feature extraction | Separate academic or non-profit license |
 | Post-processing scripts | Compression | Apache 2.0 (this repo) |
 
 This repository is Apache 2.0. Before commercial deployment, review the exact
@@ -148,17 +150,33 @@ a substitute for a deployment-specific license review.
 
 ### Installation
 
-**Option A: Conda (recommended)**
-```bash
-conda env create -f environment.yml
-conda activate gsplat
+**Docker for Linux x86-64**
 
-# Clone gaussian-splatting-lightning
-git clone https://github.com/yzslab/gaussian-splatting-lightning
-cd gaussian-splatting-lightning
-git checkout ebc2e44886725a5270ff931fd029de6d541ce694
-pip install -r requirements.txt
+The build compiles three CUDA extensions and checks the installed tools offline.
+It can run without a GPU. The second command needs a compatible NVIDIA driver,
+GPU and NVIDIA Container Toolkit. Both commands use synthetic checks only.
+
+```bash
+docker build --platform linux/amd64 -t gsplat-pipeline .
+docker run --rm --platform linux/amd64 --network none --gpus all --entrypoint python gsplat-pipeline scripts/verify_gpu.py
 ```
+
+The default `8.6;8.9+PTX` includes native code for the benchmark RTX 4090.
+To build only for compute capability 8.9 and newer PTX targets, add
+`--build-arg TORCH_CUDA_ARCH_LIST=8.9+PTX` to the build. The GPU check must
+report the device, 1,728 KNN points and both renderers' gradients. To inspect
+the installation without executing any CUDA kernels, run:
+
+```bash
+docker run --rm --platform linux/amd64 --network none --entrypoint python gsplat-pipeline scripts/verify_gpu.py --build-only
+mkdir -p output
+docker run --rm --platform linux/amd64 --network none \
+  --mount type=bind,src="$PWD/output",dst=/out gsplat-pipeline demo --output /out/cpu-demo
+```
+
+See the [GPU setup guide](docs/gpu.md) for the pinned CUDA 13.4.1 and PyTorch
+2.15.0 stack, Conda setup, model files required for a real scene, and limits of
+these checks. The build fetches no scene data or pretrained weights for these checks.
 
 **CPU development and tests:**
 ```bash
@@ -169,12 +187,6 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 gs-pipeline --help
 python scripts/validate_benchmarks.py
-```
-
-**Option B: Docker**
-```bash
-docker build -t gsplat-pipeline .
-docker run --gpus all -v /data:/data gsplat-pipeline run -i /data/video.mp4 -o /data/output -n scene
 ```
 
 ### Usage
@@ -268,7 +280,8 @@ example files aligned with their bundled defaults:
 | `ingest.blur_filter` | true | Enable blur filtering during ingest |
 | `ingest.pose_path` | null | Optional external pose priors JSON |
 | `select.keep_ratio` | 1.0 | Keep all candidate frames unless configured otherwise |
-| `reconstruct.matcher` | lightglue | Feature matcher (lightglue/superglue) |
+| `reconstruct.feature` | `superpoint_max` | HLoc extractor configuration |
+| `reconstruct.matcher` | `superpoint+lightglue` | HLoc matcher configuration |
 | `train.profile` | default | Repo quality-first training preset (this key is the profile selector, not `quality`) |
 | `train.max_steps` | 30000 | Training iterations |
 | `compress.sh_degree` | 0 | Highest SH degree to retain (0 keeps DC only). See [file layout](docs/sh-layout.md). |
@@ -348,8 +361,7 @@ workflow, use [End-to-End Pipeline](#end-to-end-pipeline).
 
 ### Prerequisites
 
-- NVIDIA GPU with CUDA 12.x
-- Conda environment with PyTorch 2.1+
+- A configured [GPU environment](docs/gpu.md) with model files for the chosen stages
 
 ### 1. SfM with LightGlue + COLMAP
 
@@ -358,13 +370,8 @@ Prepare your COLMAP dataset with LightGlue feature matching. Output should conta
 ### 2. Training
 
 ```bash
-# Clone and set up gaussian-splatting-lightning
-git clone https://github.com/yzslab/gaussian-splatting-lightning
-cd gaussian-splatting-lightning
-pip install -r requirements.txt
-
-# Install gsplat (for GSplatV1Renderer)
-pip install gsplat
+# Use the checked-out framework and compiled gsplat fork from the GPU setup.
+cd "$GS_LIGHTNING_PATH"
 
 # Train with GSplatV1Renderer
 python main.py fit \

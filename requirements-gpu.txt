@@ -1,0 +1,38 @@
+# CPython 3.12 on Linux amd64. Both wheel URLs and hashes come from the official cu134 index.
+torch @ https://download-r2.pytorch.org/whl/cu134/torch-2.15.0%2Bcu134-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=1c19ba829e928b6eed2f3d7d7013ce9c981328cc3f7910d7b8b362a617eb4bff
+torchvision @ https://download-r2.pytorch.org/whl/cu134/torchvision-0.29.2%2Bcu134-py3-none-manylinux_2_28_x86_64.whl#sha256=dcb34b1e60629f0d99a9f1cbce3abd61c519a52aad0483d6dfc16c0f551cf1e3
+# Build dependencies must be available before compiling the CUDA extensions.
+setuptools==80.9.0
+wheel>=0.45,<1
+ninja>=1.11,<2
+packaging>=24,<26
+
+# The pipeline and the supported Lightning 2.5 entry point share one environment.
+numpy==2.2.6
+scipy>=1.14,<1.17
+opencv-python==4.14.0.94
+plyfile==1.1.5
+PyYAML>=6,<7
+lightning==2.5.6
+pytorch-lightning==2.5.6
+torchmetrics==1.8.2
+jsonargparse[signatures]==4.40.2
+splines==0.3.0
+tensorboard>=2.17,<3
+wandb>=0.18,<1
+tqdm>=4.66,<5
+viser==0.2.3
+matplotlib>=3.8,<4
+mediapy==1.2.2
+trimesh>=4,<5
+scikit-learn>=1.5,<2
+jaxtyping>=0.2,<1
+rich>=13,<16
+
+# Image matching and SfM
+pycolmap==3.13.0
+h5py>=3.10,<4
+kornia>=0.7,<1
+gdown>=5,<6
+plotly>=5,<7
+pillow>=10,<14

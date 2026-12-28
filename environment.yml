@@ -1,24 +1,14 @@
+# Linux x86_64 only. The host supplies the CUDA 13.4.1 developer toolkit
+# and a compatible C++ compiler. Finish with docker/install_gpu.sh (see README).
 name: gsplat
 channels:
-  - pytorch
-  - nvidia
   - conda-forge
-  - defaults
+  - nodefaults
 dependencies:
-  - python=3.10
-  - pytorch>=2.1
-  - torchvision
-  - pytorch-cuda=12.1
-  - numpy
-  - scipy
-  - opencv
-  - ffmpeg
+  - python=3.12
   - pip
+  - ffmpeg
+  - git
+  - cmake
   - pip:
-      - plyfile
-      - pyyaml
-      - pycolmap
-      - hloc @ git+https://github.com/cvg/Hierarchical-Localization@c13273bd0ecc2917a35910fd843712a1c6243193
-      - gsplat>=1.5,<2
-      - lightning>=2.4,<3
-      - jsonargparse[signatures]>=4.35,<5
+      - -r docker/requirements-gpu.lock

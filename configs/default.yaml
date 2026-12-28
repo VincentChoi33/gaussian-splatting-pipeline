@@ -12,8 +12,8 @@ select:
   write_selected_images: false
 
 reconstruct:
-  feature: superpoint
-  matcher: lightglue
+  feature: superpoint_max
+  matcher: superpoint+lightglue
   camera_model: SIMPLE_RADIAL
   convert_to_pinhole: true
   pairing:

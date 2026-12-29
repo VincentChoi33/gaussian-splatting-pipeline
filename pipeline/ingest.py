@@ -21,6 +21,7 @@ def extract_frames(video_path: Path, output_dir: Path, fps: int = 2) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         "ffmpeg",
+        "-nostdin",  # Leave the caller’s command stream untouched.
         "-i",
         str(video_path),
         "-vf",

@@ -17,11 +17,11 @@ from tempfile import TemporaryDirectory
 import torch
 
 EXPECTED = {
-    "torch": "2.15.0+cu134",
+    "torch": "2.16.0+cu134",
     "torchvision": "0.29.2+cu134",
-    "cuda-toolkit": "13.4.1.0",
-    "lightning": "2.5.6",
-    "pycolmap": "3.13.0",
+    "cuda-toolkit": "13.4.3",
+    "lightning": "2.6.6",
+    "pycolmap": "4.2.1",
     "gsplat": "1.4.0",
 }
 EXTENSIONS = {

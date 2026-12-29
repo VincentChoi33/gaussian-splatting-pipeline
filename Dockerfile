@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
-FROM nvidia/cuda:13.4.1-devel-ubuntu22.04@sha256:da815fa46154e956ca8c2027c516a4a77aff3a860f5260bba875ad99da5075e6 AS cuda
+FROM nvidia/cuda:13.4.3-devel-ubuntu22.04@sha256:3b82c17a0456e741524dc42f2b2432ea84446dcf24b5ff0d4a24f6f77a9e4369 AS cuda
 FROM ubuntu:22.04 AS python-base
 
 # Use the same Python distribution at build and runtime.
-COPY --from=ghcr.io/astral-sh/uv:0.12.3@sha256:2d890623d310b57771ce840f0da5eed5fc6d657da05ffaa45d82797b53fa3abc /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/python \
     UV_LINK_MODE=copy \
     UV_HTTP_TIMEOUT=1800 \
@@ -11,7 +11,7 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python \
     PATH=/opt/gsplat/bin:$PATH
 RUN test "$(dpkg --print-architecture)" = amd64 && uv --version
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv venv --python 3.12.13 --managed-python --seed /opt/gsplat && python --version
+    uv venv --python 3.12.16 --managed-python --seed /opt/gsplat && python --version
 
 FROM python-base AS build-tools
 # pyliblzfse is distributed as source. Compile it in the dependency stage.
@@ -22,10 +22,24 @@ FROM build-tools AS sources
 COPY docker/fetch_sources.sh /tmp/fetch_sources.sh
 RUN bash /tmp/fetch_sources.sh /opt/gs-src
 
+# The upstream OpenCV wheel includes another FFmpeg build. Video ingest uses
+# /usr/bin/ffmpeg, so compile the image-processing library without that backend.
+FROM build-tools AS opencv-wheel
+ARG OPENCV_JOBS=3
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        cmake ninja-build && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=cache,target=/root/.cache/pip \
+    CMAKE_BUILD_PARALLEL_LEVEL="$OPENCV_JOBS" \
+    CMAKE_ARGS="-DWITH_FFMPEG=OFF -DWITH_IPP=OFF -DWITH_ITT=OFF" \
+    python -m pip wheel -v --no-deps -w /opt/wheels \
+        "opencv-python @ https://files.pythonhosted.org/packages/24/a2/97d6867da049747d3cd39ddddbe31d421eec42a2f4edadd2e20d5a84b1da/opencv_python-5.1.0.95.tar.gz#sha256=3d4a901a458e9503c92610f237850cfc970c66b3f1cc94f45f2942715280ebab"
+
 FROM build-tools AS python-deps
 COPY docker/requirements-gpu.lock /tmp/gpu.lock
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install --python /opt/gsplat/bin/python -r /tmp/gpu.lock && python -m pip check
+    --mount=type=bind,from=opencv-wheel,source=/opt/wheels,target=/opt/wheels \
+    uv pip install --python /opt/gsplat/bin/python -r /tmp/gpu.lock /opt/wheels/*.whl \
+    && python -m pip check
 
 FROM cuda AS cuda-tools
 ENV VIRTUAL_ENV=/opt/gsplat \
@@ -35,6 +49,7 @@ ENV VIRTUAL_ENV=/opt/gsplat \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        apt libapt-pkg6.0 libc-bin libc-dev-bin libc6 libc6-dev \
         build-essential ca-certificates cmake ffmpeg git libgl1 libglib2.0-0 libgomp1 \
         libsm6 libxext6 libxrender1 && rm -rf /var/lib/apt/lists/* \
     && nvcc --version
@@ -55,6 +70,12 @@ RUN --network=none bash /opt/install_gpu.sh /opt/gs-src raster
 RUN --network=none bash /opt/install_gpu.sh /opt/gs-src gsplat
 
 FROM native AS pipeline
+# Apply Ubuntu updates to the final image without changing the pinned CUDA
+# packages from NVIDIA's separate repository. Refresh this layer on rebuilds.
+RUN apt-get -o Dir::Etc::sourceparts=- update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::sourceparts=- \
+        upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE pipeline.py ./
 COPY pipeline/ pipeline/

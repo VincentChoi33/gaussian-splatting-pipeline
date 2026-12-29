@@ -82,3 +82,19 @@ def test_run_ingest_warns_and_continues_on_malformed_pose_input(tmp_path, caplog
     assert (scene_dir / "images" / "frame_0000.jpg").exists()
     assert not (scene_dir / "metadata" / "input_poses.json").exists()
     assert "Failed to load pose metadata" in caplog.text
+
+
+def test_video_extraction_disables_ffmpeg_stdin(monkeypatch, tmp_path):
+    from pipeline import ingest
+
+    calls = []
+
+    def capture(cmd, *, check, capture_output):
+        calls.append(cmd)
+        assert check and capture_output
+
+    monkeypatch.setattr(ingest.subprocess, "run", capture)
+    ingest.extract_frames(tmp_path / "clip.mp4", tmp_path / "frames")
+    (cmd,) = calls
+    assert cmd[0] == "ffmpeg"
+    assert cmd.index("-nostdin") < cmd.index("-i")

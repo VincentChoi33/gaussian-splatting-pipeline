@@ -1,4 +1,4 @@
-# Linux x86_64 / CPython 3.12. Generated from requirements-gpu.txt with uv 0.12.3.
+# Linux x86_64 / CPython 3.12. Generated from requirements-gpu.txt with uv 0.14.0.
 absl-py==2.5.1
 aiohappyeyeballs==2.7.1
 aiohttp==3.14.5
@@ -16,7 +16,7 @@ colorlog==6.12.0
 contourpy==1.4.0
 cuda-bindings==13.5.1
 cuda-pathfinder==1.10.2
-cuda-toolkit==13.4.1.0
+cuda-toolkit==13.4.3
 cupti-python==13.4.0
 cwevals==0.0.1b3
 cycler==0.12.1
@@ -28,7 +28,7 @@ filelock==4.7.0
 fonttools==4.69.1
 frozenlist==1.8.0
 fsspec==2026.9.0
-gdown==5.2.2
+gdown==7.0.1
 grpcio==1.86.1
 h11==0.16.0
 h5py==3.16.0
@@ -42,14 +42,14 @@ jaxtyping==0.3.11
 jedi==0.20.2
 jinja2==3.1.6
 joblib==1.6.0
-jsonargparse==4.40.2
+jsonargparse==4.55.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 kiwisolver==1.5.1
 kornia==0.10.0
 kornia-rs==0.2.1
 lazy-loader==0.6
-lightning==2.5.6
+lightning==2.6.6
 lightning-utilities==0.15.3
 lxml==6.2.1
 manifold3d==4.0.0
@@ -60,7 +60,7 @@ markupsafe==3.0.4
 matplotlib==3.11.2
 matplotlib-inline==0.2.2
 mdurl==0.1.2
-mediapy==1.2.2
+mediapy==1.2.7
 mpmath==1.3.0
 msgpack==1.2.4
 multidict==7.3.0
@@ -68,34 +68,34 @@ narwhals==2.31.0
 networkx==3.7
 ninja==1.13.2
 nodeenv==1.12.0
-numpy==2.2.6
+numpy==2.6.0
 nvidia-cublas==13.8.1.7
 nvidia-cuda-cccl==13.3.5.0.6
-nvidia-cuda-cupti==13.4.58
-nvidia-cuda-nvrtc==13.4.59
-nvidia-cuda-runtime==13.4.49
-nvidia-cudnn-cu13==9.26.0.51
-nvidia-cufft==12.4.0.34
-nvidia-cufile==1.19.0.109
+nvidia-cuda-cupti==13.4.92
+nvidia-cuda-nvrtc==13.4.92
+nvidia-cuda-runtime==13.4.92
+nvidia-cudnn-cu13==9.28.1.4
+nvidia-cufft==12.4.0.43
+nvidia-cufile==1.19.1.55
 nvidia-cusolver==12.3.2.15
-nvidia-cusparse==12.8.6.49
-nvidia-cusparselt-cu13==0.8.1
-nvidia-nccl-cu13==2.30.7
+nvidia-cusparse==12.8.6.72
+nvidia-cusparselt-cu13==0.8.1.post1
+nvidia-nccl-cu13==2.32.3
 nvidia-nvjitlink==13.5.79
-nvidia-nvshmem-cu13==3.7.2
-nvidia-nvtx==13.4.49
-opencv-python==4.14.0.94
+nvidia-nvshmem-cu13==3.8.0
+nvidia-nvtx==13.4.92
+opencv-python==5.1.0.95
 opentelemetry-api==1.46.2
 opentelemetry-exporter-otlp-proto-common==1.46.2
 opentelemetry-proto==1.46.2
 opentelemetry-sdk==1.46.2
 opentelemetry-semantic-conventions==0.67b2
-packaging==25.0
+packaging==26.4
 parso==0.8.8
 pexpect==4.9.0
 pillow==13.0.0
 platformdirs==4.16.0
-plotly==6.9.0
+plotly==7.3.0
 plyfile==1.1.5
 prompt-toolkit==3.0.53
 propcache==0.5.4
@@ -104,7 +104,7 @@ psutil==7.2.2
 ptyprocess==0.7.0
 pure-eval==0.2.4
 pycollada==0.9.3
-pycolmap==3.13.0
+pycolmap==4.2.1
 pydantic==2.14.4
 pydantic-core==2.50.5
 pyelftools==0.33
@@ -113,7 +113,7 @@ pyliblzfse==0.4.1
 pyparsing==3.3.4
 pysocks==1.7.1
 python-dateutil==4.0.0
-pytorch-lightning==2.5.6
+pytorch-lightning==2.6.6
 pyyaml==6.0.5
 referencing==0.37.0
 requests==2.34.2
@@ -122,13 +122,13 @@ rpds-py==2026.12.2
 rtree==1.4.1
 scikit-image==0.26.0
 scikit-learn==1.10.0
-scipy==1.16.3
-setuptools==80.9.0
+scipy==1.18.1
+setuptools==84.2.1
 shapely==2.2.0
 six==1.17.0
 sniffio==1.3.1
 soupsieve==4.1.6
-splines==0.3.0
+splines==0.3.3
 stack-data==0.6.3
 svg-path==7.1
 sympy==1.14.0
@@ -136,12 +136,12 @@ tensorboard==2.22.0
 tensorboard-data-server==0.7.2
 threadpoolctl==3.8.0
 tifffile==2026.12.12
-torch @ https://download-r2.pytorch.org/whl/cu134/torch-2.15.0%2Bcu134-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=1c19ba829e928b6eed2f3d7d7013ce9c981328cc3f7910d7b8b362a617eb4bff
-torchmetrics==1.8.2
+torch @ https://download-r2.pytorch.org/whl/cu134/torch-2.16.0%2Bcu134-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=2319092b8bd52381efb86dfdc763f1fb15569044900b4eceaa4ccfb11260a448
+torchmetrics==1.9.0
 torchvision @ https://download-r2.pytorch.org/whl/cu134/torchvision-0.29.2%2Bcu134-py3-none-manylinux_2_28_x86_64.whl#sha256=dcb34b1e60629f0d99a9f1cbce3abd61c519a52aad0483d6dfc16c0f551cf1e3
 tqdm==4.70.2
 traitlets==5.16.1
-trimesh==4.12.2
+trimesh==5.2.6
 triton==3.9.0
 typeguard==4.7.0
 typeshed-client==2.15.0

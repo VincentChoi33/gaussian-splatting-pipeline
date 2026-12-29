@@ -93,8 +93,9 @@ an installed CLI command from any directory:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1,<3"
+python -m pip install --no-deps --index-url https://download.pytorch.org/whl/cpu "torch>=2.1,<3"
 python -m pip install .
+python -m pip check
 gs-pipeline demo --output ./output/cpu-demo
 ```
 
@@ -174,16 +175,17 @@ docker run --rm --platform linux/amd64 --network none \
   --mount type=bind,src="$PWD/output",dst=/out gsplat-pipeline demo --output /out/cpu-demo
 ```
 
-See the [GPU setup guide](docs/gpu.md) for the pinned CUDA 13.4.1 and PyTorch
-2.15.0 stack, Conda setup, model files required for a real scene, and limits of
+See the [GPU setup guide](docs/gpu.md) for the pinned CUDA 13.4.3 and PyTorch
+2.16.0 stack, Conda setup, model files required for a real scene, and limits of
 these checks. The build fetches no scene data or pretrained weights for these checks.
 
 **CPU development and tests:**
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1,<3"
+python -m pip install --no-deps --index-url https://download.pytorch.org/whl/cpu "torch>=2.1,<3"
 python -m pip install -e ".[dev]"
+python -m pip check
 python -m pytest -q
 gs-pipeline --help
 python scripts/validate_benchmarks.py

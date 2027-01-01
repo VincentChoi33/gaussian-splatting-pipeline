@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM nvidia/cuda:13.4.3-devel-ubuntu22.04@sha256:3b82c17a0456e741524dc42f2b2432ea84446dcf24b5ff0d4a24f6f77a9e4369 AS cuda
-FROM ubuntu:22.04 AS python-base
+FROM ubuntu:26.04 AS python-base
 
 # Use the same Python distribution at build and runtime.
 COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /usr/local/bin/uv

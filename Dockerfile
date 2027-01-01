@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM nvidia/cuda:13.4.3-devel-ubuntu22.04@sha256:3b82c17a0456e741524dc42f2b2432ea84446dcf24b5ff0d4a24f6f77a9e4369 AS cuda
+FROM nvidia/cuda:13.5.1-devel-ubuntu22.04@sha256:45a781aa4eba7fee37221327b9f1b07cb1ed4c796c54041ece74c9566e5c3122 AS cuda
 FROM ubuntu:22.04 AS python-base
 
 # Use the same Python distribution at build and runtime.

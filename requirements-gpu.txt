@@ -31,7 +31,7 @@ rich>=13,<16
 
 # Image matching and SfM
 pycolmap==4.2.1
-h5py>=3.10,<4
+h5py>=3.16.0,<4
 kornia>=0.7,<1
 gdown>=5,<8
 plotly>=5,<8

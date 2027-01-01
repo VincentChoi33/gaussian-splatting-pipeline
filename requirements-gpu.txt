@@ -21,7 +21,7 @@ splines==0.3.3
 tensorboard>=2.17,<3
 wandb>=0.18,<1
 tqdm>=4.66,<5
-viser==0.2.3
+viser==1.1.1
 matplotlib>=3.8,<4
 mediapy==1.2.7
 trimesh>=4,<6

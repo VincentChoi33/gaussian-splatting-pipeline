@@ -27,7 +27,7 @@ mediapy==1.2.7
 trimesh>=4,<6
 scikit-learn>=1.5,<2
 jaxtyping>=0.2,<1
-rich>=13,<16
+rich>=15.0.0,<16
 
 # Image matching and SfM
 pycolmap==4.2.1
